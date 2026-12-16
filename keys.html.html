@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="One Sampler Keys">
+<title>One Sampler – Lizenz Manager</title>
+<style>
+  :root {
+    --bg: #0f1216;
+    --card: #171c22;
+    --card2: #1e242c;
+    --border: rgba(212, 175, 55, 0.25);
+    --gold: #e0b857;
+    --gold-strong: #d4af37;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --green: #34d399;
+    --red: #f87171;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 0;
+    background: radial-gradient(circle at top, #1b212a 0%, var(--bg) 65%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 18px 14px 60px; }
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px; border-radius: 16px;
+    background: rgba(23, 28, 34, 0.88);
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+    backdrop-filter: blur(10px);
+  }
+  .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.6px; color: #fff; }
+  .brand span { font-size: 11px; color: var(--gold); letter-spacing: 1.2px; text-transform: uppercase; }
+  .badge {
+    font-size: 11px; padding: 5px 10px; border-radius: 999px;
+    background: rgba(212, 175, 55, 0.14); color: var(--gold);
+    border: 1px solid var(--border); font-weight: 600;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 16px; margin-bottom: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+  }
+  .card h2 { margin: 0 0 12px; font-size: 15px; color: var(--gold); letter-spacing: 0.4px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; margin-top: 10px; }
+  input, textarea {
+    width: 100%; padding: 12px 13px; border-radius: 11px;
+    border: 1px solid #2e3640; background: #101419; color: #fff;
+    font-size: 15px; outline: none;
+  }
+  input:focus, textarea:focus { border-color: var(--gold); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: none; border-radius: 11px; padding: 12px 16px;
+    font-size: 14px; font-weight: 700; cursor: pointer; transition: 0.15s;
+  }
+  .btn-gold { background: linear-gradient(135deg, #e5c163, #c69a2e); color: #111; width: 100%; margin-top: 14px; }
+  .btn-gold:active { transform: scale(0.98); }
+  .btn-dark { background: #262e38; color: #fff; border: 1px solid #38424f; }
+  .btn-sm { padding: 8px 11px; font-size: 12px; border-radius: 9px; }
+  .btn-danger { background: rgba(248,113,113,0.15); color: var(--red); border: 1px solid rgba(248,113,113,0.3); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .stats {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px;
+  }
+  .stat {
+    background: var(--card2); border: 1px solid #2a313b; border-radius: 12px; padding: 12px;
+  }
+  .stat .num { font-size: 22px; font-weight: 800; color: var(--gold); }
+  .stat .lbl { font-size: 12px; color: var(--muted); }
+  .entry {
+    background: var(--card2); border: 1px solid #2a313b; border-radius: 13px;
+    padding: 13px; margin-bottom: 10px;
+  }
+  .entry-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .entry-name { font-weight: 700; font-size: 15px; color: #fff; }
+  .entry-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .entry-key {
+    margin-top: 9px; padding: 9px 10px; border-radius: 9px;
+    background: #101419; border: 1px solid #2a313b;
+    font-size: 11.5px; color: var(--gold); word-break: break-all; line-height: 1.45;
+  }
+  .entry-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #1f2937; color: #fff; border: 1px solid var(--gold);
+    padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: 0.25s; z-index: 999;
+  }
+  .toast.show { opacity: 1; }
+  .hidden { display: none !important; }
+  .err { color: var(--red); font-size: 13px; margin-top: 8px; min-height: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="brand">
+      <h1>ONE SAMPLER</h1>
+      <span>Lizenz Manager • By Charis Limkos</span>
+    </div>
+    <div class="badge" id="lockBadge">Gesperrt</div>
+  </div>
+
+  <!-- JS-DISABLED WARNING (visible only in iPhone QuickLook / preview apps) -->
+  <div id="jsWarn" class="card" style="border-color:rgba(248,113,113,0.6);background:#2a1719;">
+    <h2 style="color:#fca5a5;">Vorschau-Modus erkannt (JavaScript blockiert)</h2>
+    <p style="font-size:13px;color:#fecaca;margin:0;line-height:1.5;">
+      Du hast diese Datei in einer Vorschau (z. B. iPhone Dateien-App / WhatsApp) geöffnet, in der Apple JavaScript blockiert.
+      Öffne die Datei stattdessen im echten Browser (Chrome/Edge/Safari am PC oder Mac) oder lade sie kostenlos bei GitHub Pages / Cloudflare Pages hoch, um sie am iPhone als App zu nutzen.
+    </p>
+  </div>
+
+  <!-- LOGIN VIEW -->
+  <div id="loginView" class="card">
+    <h2>Master-Passwort eingeben</h2>
+    <p style="font-size:13px;color:var(--muted);margin-top:0;">
+      Dein geheimer Ed25519-Schlüssel liegt verschlüsselt in dieser Datei. Komplett offline nutzbar.
+    </p>
+    <label for="pwInput">Master-Passwort</label>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <input id="pwInput" type="password" placeholder="Passwort eingeben..." autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1;">
+      <button type="button" class="btn btn-dark btn-sm" id="btnTogglePw" onclick="togglePw()" style="white-space:nowrap;height:44px;">Zeigen</button>
+    </div>
+    <button type="button" class="btn btn-gold" id="btnUnlock" onclick="unlockApp()">Entsperren</button>
+    <div class="err" id="loginErr"></div>
+  </div>
+
+  <!-- MAIN APP VIEW -->
+  <div id="appView" class="hidden">
+    <div class="stats">
+      <div class="stat"><div class="num" id="statTotal">0</div><div class="lbl">Vergebene Schlüssel</div></div>
+      <div class="stat"><div class="num" id="statToday">0</div><div class="lbl">Heute erstellt</div></div>
+    </div>
+
+    <div class="card">
+      <h2>+ Neuen Lizenzschlüssel erstellen</h2>
+      <label for="inCustomer">Kundenname *</label>
+      <input id="inCustomer" type="text" placeholder="z. B. Kostis Alegros">
+      <label for="inDevice">Geräte-ID des Kunden *</label>
+      <input id="inDevice" type="text" class="mono" placeholder="z. B. OS-7K9M-4X2P-8Q1L" autocapitalize="characters">
+      <label for="inNote">Notiz / Kontakt (optional)</label>
+      <input id="inNote" type="text" placeholder="z. B. WhatsApp, Bezahlt per PayPal">
+      <button class="btn btn-gold" id="btnGenerate" onclick="generateAndSave()">Schlüssel generieren & speichern</button>
+      <div class="err" id="genErr"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+        <h2 style="margin:0;">Kunden-Checkliste</h2>
+        <div class="row">
+          <button class="btn btn-dark btn-sm" onclick="exportBackup()">Backup Export</button>
+          <button class="btn btn-dark btn-sm" onclick="document.getElementById('importFile').click()">Import</button>
+          <input id="importFile" type="file" accept=".json" class="hidden" onchange="importBackup(event)">
+        </div>
+      </div>
+      <input id="searchBox" type="text" placeholder="Suchen nach Name, Geräte-ID, Notiz oder Key..." oninput="renderList()" style="margin-bottom:12px;">
+      <div id="listContainer"></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// === Embedded Encrypted Ed25519 Private Key (PBKDF2-HMAC-SHA256 + SHA256-CTR + HMAC-SHA256) ===
+const VAULT = {
+  saltHex: "3752cac2fe0837fe9f5979a650222273",
+  ctHex:   "b350b06d428a5e50d9adaaf48854a23a45492215072c35f3ec10e0b03cc3f1f2",
+  tagHex:  "2913adfa77fffac060e7329a522b6f102f8e16e25c19137bac7ab7bae59db6bd",
+  iters:   5000
+};
+const STORAGE_KEY = "onesampler_licenses_v227";
+let unlockedSeed = null;
+
+function hexToBytes(hex) {
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+  return out;
+}
+function bytesToHex(b) {
+  return Array.from(b).map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function concatBytes(...arrs) {
+  let len = 0; for (const a of arrs) len += a.length;
+  const out = new Uint8Array(len);
+  let off = 0; for (const a of arrs) { out.set(a, off); off += a.length; }
+  return out;
+}
+function utf8Bytes(str) { return new TextEncoder().encode(str); }
+
+// --- Pure JS SHA-256 ---
+const K256 = new Uint32Array([
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+]);
+function sha256(msg) {
+  const len = msg.length;
+  const paddedLen = Math.ceil((len + 9) / 64) * 64;
+  const buf = new Uint8Array(paddedLen);
+  buf.set(msg); buf[len] = 0x80;
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(paddedLen - 8, Math.floor((len * 8) / 0x100000000), false);
+  dv.setUint32(paddedLen - 4, (len * 8) >>> 0, false);
+  let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+  const w = new Uint32Array(64);
+  for (let off = 0; off < paddedLen; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4, false);
+    for (let i = 16; i < 64; i++) {
+      const s0 = ((w[i-15]>>>7)|(w[i-15]<<25)) ^ ((w[i-15]>>>18)|(w[i-15]<<14)) ^ (w[i-15]>>>3);
+      const s1 = ((w[i-2]>>>17)|(w[i-2]<<15)) ^ ((w[i-2]>>>19)|(w[i-2]<<13)) ^ (w[i-2]>>>10);
+      w[i] = (w[i-16] + s0 + w[i-7] + s1) >>> 0;
+    }
+    let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+    for (let i = 0; i < 64; i++) {
+      const S1 = ((e>>>6)|(e<<26)) ^ ((e>>>11)|(e<<21)) ^ ((e>>>25)|(e<<7));
+      const ch = (e & f) ^ ((~e) & g);
+      const t1 = (h + S1 + ch + K256[i] + w[i]) >>> 0;
+      const S0 = ((a>>>2)|(a<<30)) ^ ((a>>>13)|(a<<19)) ^ ((a>>>22)|(a<<10));
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) >>> 0;
+      h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+    }
+    h0=(h0+a)>>>0; h1=(h1+b)>>>0; h2=(h2+c)>>>0; h3=(h3+d)>>>0;
+    h4=(h4+e)>>>0; h5=(h5+f)>>>0; h6=(h6+g)>>>0; h7=(h7+h)>>>0;
+  }
+  const out = new Uint8Array(32);
+  const odv = new DataView(out.buffer);
+  [h0,h1,h2,h3,h4,h5,h6,h7].forEach((v, i) => odv.setUint32(i * 4, v, false));
+  return out;
+}
+function hmacSha256(key, msg) {
+  let k = key.length > 64 ? sha256(key) : key;
+  const ipad = new Uint8Array(64), opad = new Uint8Array(64);
+  for (let i = 0; i < 64; i++) { const b = i < k.length ? k[i] : 0; ipad[i] = b ^ 0x36; opad[i] = b ^ 0x5c; }
+  return sha256(concatBytes(opad, sha256(concatBytes(ipad, msg))));
+}
+function pbkdf2Sha256(pwBytes, salt, iters, dkLen) {
+  const blocks = Math.ceil(dkLen / 32);
+  const out = new Uint8Array(blocks * 32);
+  for (let b = 1; b <= blocks; b++) {
+    const sb = new Uint8Array(salt.length + 4);
+    sb.set(salt); sb[salt.length+3] = b & 0xff;
+    let u = hmacSha256(pwBytes, sb);
+    const t = new Uint8Array(u);
+    for (let i = 1; i < iters; i++) {
+      u = hmacSha256(pwBytes, u);
+      for (let j = 0; j < 32; j++) t[j] ^= u[j];
+    }
+    out.set(t, (b - 1) * 32);
+  }
+  return out.slice(0, dkLen);
+}
+
+// --- Pure JS SHA-512 (BigInt) ---
+const M64 = (1n << 64n) - 1n;
+const K512 = [
+  0x428a2f98d728ae22n,0x7137449123ef65cdn,0xb5c0fbcfec4d3b2fn,0xe9b5dba58189dbbcn,
+  0x3956c25bf348b538n,0x59f111f1b605d019n,0x923f82a4af194f9bn,0xab1c5ed5da6d8118n,
+  0xd807aa98a3030242n,0x12835b0145706fben,0x243185be4ee4b28cn,0x550c7dc3d5ffb4e2n,
+  0x72be5d74f27b896fn,0x80deb1fe3b1696b1n,0x9bdc06a725c71235n,0xc19bf174cf692694n,
+  0xe49b69c19ef14ad2n,0xefbe4786384f25e3n,0x0fc19dc68b8cd5b5n,0x240ca1cc77ac9c65n,
+  0x2de92c6f592b0275n,0x4a7484aa6ea6e483n,0x5cb0a9dcbd41fbd4n,0x76f988da831153b5n,
+  0x983e5152ee66dfabn,0xa831c66d2db43210n,0xb00327c898fb213fn,0xbf597fc7beef0ee4n,
+  0xc6e00bf33da88fc2n,0xd5a79147930aa725n,0x06ca6351e003826fn,0x142929670a0e6e70n,
+  0x27b70a8546d22ffcn,0x2e1b21385c26c926n,0x4d2c6dfc5ac42aedn,0x53380d139d95b3dfn,
+  0x650a73548baf63den,0x766a0abb3c77b2a8n,0x81c2c92e47edaee6n,0x92722c851482353bn,
+  0xa2bfe8a14cf10364n,0xa81a664bbc423001n,0xc24b8b70d0f89791n,0xc76c51a30654be30n,
+  0xd192e819d6ef5218n,0xd69906245565a910n,0xf40e35855771202an,0x106aa07032bbd1b8n,
+  0x19a4c116b8d2d0c8n,0x1e376c085141ab53n,0x2748774cdf8eeb99n,0x34b0bcb5e19b48a8n,
+  0x391c0cb3c5c95a63n,0x4ed8aa4ae3418acbn,0x5b9cca4f7763e373n,0x682e6ff3d6b2b8a3n,
+  0x748f82ee5defb2fcn,0x78a5636f43172f60n,0x84c87814a1f0ab72n,0x8cc702081a6439ecn,
+  0x90befffa23631e28n,0xa4506cebde82bde9n,0xbef9a3f7b2c67915n,0xc67178f2e372532bn,
+  0xca273eceea26619cn,0xd186b8c721c0c207n,0xeada7dd6cde0eb1en,0xf57d4f7fee6ed178n,
+  0x06f067aa72176fban,0x0a637dc5a2c898a6n,0x113f9804bef90daen,0x1b710b35131c471bn,
+  0x28db77f523047d84n,0x32caab7b40c72493n,0x3c9ebe0a15c9bebcn,0x431d67c49c100d4cn,
+  0x4cc5d4becb3e42b6n,0x597f299cfc657e2an,0x5fcb6fab3ad6faecn,0x6c44198c4a475817n
+];
+const rotr64 = (x, n) => ((x >> n) | ((x << (64n - n)) & M64));
+function sha512(msg) {
+  const len = msg.length;
+  const paddedLen = Math.ceil((len + 17) / 128) * 128;
+  const buf = new Uint8Array(paddedLen);
+  buf.set(msg); buf[len] = 0x80;
+  let bitLen = BigInt(len) * 8n;
+  for (let i = 0; i < 8; i++) { buf[paddedLen - 1 - i] = Number((bitLen >> BigInt(8 * i)) & 0xffn); }
+  let H = [
+    0x6a09e667f3bcc908n,0xbb67ae8584caa73bn,0x3c6ef372fe94f82bn,0xa54ff53a5f1d36f1n,
+    0x510e527fade682d1n,0x9b05688c2b3e6c1fn,0x1f83d9abfb41bd6bn,0x5be0cd19137e2179n
+  ];
+  const w = new Array(80);
+  for (let off = 0; off < paddedLen; off += 128) {
+    for (let i = 0; i < 16; i++) {
+      let v = 0n;
+      for (let b = 0; b < 8; b++) v = (v << 8n) | BigInt(buf[off + i * 8 + b]);
+      w[i] = v;
+    }
+    for (let i = 16; i < 80; i++) {
+      const s0 = rotr64(w[i-15], 1n) ^ rotr64(w[i-15], 8n) ^ (w[i-15] >> 7n);
+      const s1 = rotr64(w[i-2], 19n) ^ rotr64(w[i-2], 61n) ^ (w[i-2] >> 6n);
+      w[i] = (w[i-16] + s0 + w[i-7] + s1) & M64;
+    }
+    let [a,b,c,d,e,f,g,h] = H;
+    for (let i = 0; i < 80; i++) {
+      const S1 = rotr64(e, 14n) ^ rotr64(e, 18n) ^ rotr64(e, 41n);
+      const ch = (e & f) ^ ((~e & M64) & g);
+      const t1 = (h + S1 + ch + K512[i] + w[i]) & M64;
+      const S0 = rotr64(a, 28n) ^ rotr64(a, 34n) ^ rotr64(a, 39n);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) & M64;
+      h=g; g=f; f=e; e=(d+t1)&M64; d=c; c=b; b=a; a=(t1+t2)&M64;
+    }
+    H[0]=(H[0]+a)&M64; H[1]=(H[1]+b)&M64; H[2]=(H[2]+c)&M64; H[3]=(H[3]+d)&M64;
+    H[4]=(H[4]+e)&M64; H[5]=(H[5]+f)&M64; H[6]=(H[6]+g)&M64; H[7]=(H[7]+h)&M64;
+  }
+  const out = new Uint8Array(64);
+  for (let i = 0; i < 8; i++)
+    for (let b = 0; b < 8; b++)
+      out[i * 8 + b] = Number((H[i] >> BigInt(56 - 8 * b)) & 0xffn);
+  return out;
+}
+
+// --- Pure JS BigInt Ed25519 Signing ---
+const P = (1n << 255n) - 19n;
+const L = (1n << 252n) + 27742317777372353535851937790883648493n;
+const mod = (a, m = P) => ((a % m) + m) % m;
+function powMod(base, exp, m = P) {
+  let r = 1n, b = mod(base, m), e = exp;
+  while (e > 0n) { if (e & 1n) r = (r * b) % m; b = (b * b) % m; e >>= 1n; }
+  return r;
+}
+const D = mod(-121665n * powMod(121666n, P - 2n));
+const Bx = 15112221349535400772501151409588531511454012693041857206046113283949847762202n;
+const By = mod(4n * powMod(5n, P - 2n));
+const G = [Bx, By, 1n, mod(Bx * By)];
+
+function edAdd(p1, p2) {
+  const [X1, Y1, Z1, T1] = p1, [X2, Y2, Z2, T2] = p2;
+  const A = mod((Y1 - X1) * (Y2 - X2));
+  const B = mod((Y1 + X1) * (Y2 + X2));
+  const C = mod(2n * D * T1 * T2);
+  const DD = mod(2n * Z1 * Z2);
+  const E = mod(B - A), F = mod(DD - C), GG = mod(DD + C), H = mod(B + A);
+  return [mod(E * F), mod(GG * H), mod(F * GG), mod(E * H)];
+}
+function edMul(pt, scalar) {
+  let res = [0n, 1n, 1n, 0n], addend = pt, k = scalar;
+  while (k > 0n) { if (k & 1n) res = edAdd(res, addend); addend = edAdd(addend, addend); k >>= 1n; }
+  return res;
+}
+function bytesToBigIntLE(b) {
+  let v = 0n;
+  for (let i = b.length - 1; i >= 0; i--) v = (v << 8n) | BigInt(b[i]);
+  return v;
+}
+function bigIntToBytesLE(v, len) {
+  const out = new Uint8Array(len);
+  let x = v;
+  for (let i = 0; i < len; i++) { out[i] = Number(x & 0xffn); x >>= 8n; }
+  return out;
+}
+function edEncode(pt) {
+  const [X, Y, Z] = pt;
+  const zi = powMod(Z, P - 2n);
+  const x = mod(X * zi), y = mod(Y * zi);
+  const b = bigIntToBytesLE(y, 32);
+  if (x & 1n) b[31] |= 0x80;
+  return b;
+}
+function edSign(seed32, msgBytes) {
+  const h = sha512(seed32);
+  const aBytes = new Uint8Array(h.slice(0, 32));
+  aBytes[0] &= 248; aBytes[31] &= 127; aBytes[31] |= 64;
+  const a = bytesToBigIntLE(aBytes);
+  const prefix = h.slice(32, 64);
+  const Aenc = edEncode(edMul(G, a));
+  const r = mod(bytesToBigIntLE(sha512(concatBytes(prefix, msgBytes))), L);
+  const Renc = edEncode(edMul(G, r));
+  const k = mod(bytesToBigIntLE(sha512(concatBytes(Renc, Aenc, msgBytes))), L);
+  const S = mod(r + k * a, L);
+  return concatBytes(Renc, bigIntToBytesLE(S, 32));
+}
+function encodeBase32(bytes) {
+  const ALPH = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let out = "", buf = 0, bits = 0;
+  for (const b of bytes) {
+    buf = (buf << 8) | b; bits += 8;
+    while (bits >= 5) { bits -= 5; out += ALPH[(buf >> bits) & 31]; }
+  }
+  if (bits > 0) out += ALPH[(buf << (5 - bits)) & 31];
+  return out;
+}
+function formatLicenseKey(sig64) {
+  const b32 = encodeBase32(sig64);
+  const parts = [];
+  for (let i = 0; i < b32.length; i += 5) parts.push(b32.slice(i, i + 5));
+  return "OSK1-" + parts.join("-");
+}
+
+// === App Logic ===
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+const _jsWarnEl = document.getElementById("jsWarn");
+if (_jsWarnEl) _jsWarnEl.classList.add("hidden");
+
+function togglePw() {
+  const inp = document.getElementById("pwInput");
+  const btn = document.getElementById("btnTogglePw");
+  if (inp.type === "password") { inp.type = "text"; btn.textContent = "Verstecken"; }
+  else { inp.type = "password"; btn.textContent = "Zeigen"; }
+}
+
+function unlockApp() {
+  const pw = document.getElementById("pwInput").value.trim();
+  const err = document.getElementById("loginErr");
+  const btn = document.getElementById("btnUnlock");
+  err.textContent = "";
+  if (!pw) { err.textContent = "Bitte Passwort eingeben."; return; }
+  btn.textContent = "Prüfe...";
+  setTimeout(() => {
+    try {
+      const salt = hexToBytes(VAULT.saltHex);
+      const ct = hexToBytes(VAULT.ctHex);
+      const dk = pbkdf2Sha256(utf8Bytes(pw), salt, VAULT.iters, 64);
+      const encKey = dk.slice(0, 32), macKey = dk.slice(32, 64);
+      const calcTag = bytesToHex(hmacSha256(macKey, concatBytes(salt, ct)));
+      if (calcTag !== VAULT.tagHex) {
+        err.textContent = "Falsches Master-Passwort.";
+        btn.textContent = "Entsperren";
+        return;
+      }
+      const ks = sha256(concatBytes(encKey, utf8Bytes("CTR0")));
+      const seed = new Uint8Array(32);
+      for (let i = 0; i < 32; i++) seed[i] = ct[i] ^ ks[i];
+      unlockedSeed = seed;
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+      document.getElementById("lockBadge").textContent = "Entsperrt • Offline";
+      renderList();
+    } catch (e) {
+      err.textContent = "Fehler beim Entsperren: " + e.message;
+      btn.textContent = "Entsperren";
+    }
+  }, 30);
+}
+
+document.getElementById("pwInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") unlockApp();
+});
+
+function loadEntries() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch { return []; }
+}
+function saveEntries(list) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+}
+
+function generateAndSave() {
+  const err = document.getElementById("genErr");
+  err.textContent = "";
+  const customer = document.getElementById("inCustomer").value.trim();
+  const deviceRaw = document.getElementById("inDevice").value.trim().toUpperCase();
+  const note = document.getElementById("inNote").value.trim();
+
+  if (!customer) { err.textContent = "Bitte Kundennamen eingeben."; return; }
+  const normDev = deviceRaw.replace(/[^A-Z0-9]/g, "");
+  if (normDev.length < 8) { err.textContent = "Bitte eine gültige Geräte-ID eingeben (z. B. OS-7K9M-4X2P-8Q1L)."; return; }
+
+  const msg = utf8Bytes("ONESAMPLER-V1|" + normDev);
+  const sig = edSign(unlockedSeed, msg);
+  const key = formatLicenseKey(sig);
+
+  const list = loadEntries();
+  list.unshift({
+    id: Date.now().toString(36),
+    customer,
+    deviceId: deviceRaw,
+    note,
+    key,
+    date: new Date().toISOString().slice(0, 10)
+  });
+  saveEntries(list);
+
+  document.getElementById("inCustomer").value = "";
+  document.getElementById("inDevice").value = "";
+  document.getElementById("inNote").value = "";
+  renderList();
+  copyText(key, "Schlüssel erstellt & kopiert!");
+}
+
+function copyText(txt, toastMsg = "Kopiert!") {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast(toastMsg)).catch(() => fallbackCopy(txt, toastMsg));
+  } else { fallbackCopy(txt, toastMsg); }
+}
+function fallbackCopy(txt, toastMsg) {
+  const ta = document.createElement("textarea");
+  ta.value = txt; document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); showToast(toastMsg); } catch { showToast("Bitte manuell kopieren"); }
+  document.body.removeChild(ta);
+}
+
+function deleteEntry(id) {
+  if (!confirm("Diesen Eintrag wirklich aus der Checkliste löschen?")) return;
+  saveEntries(loadEntries().filter(x => x.id !== id));
+  renderList();
+  showToast("Eintrag gelöscht");
+}
+
+function renderList() {
+  const list = loadEntries();
+  const today = new Date().toISOString().slice(0, 10);
+  document.getElementById("statTotal").textContent = list.length;
+  document.getElementById("statToday").textContent = list.filter(x => x.date === today).length;
+
+  const q = (document.getElementById("searchBox").value || "").toLowerCase().trim();
+  const filtered = q ? list.filter(x =>
+    (x.customer||"").toLowerCase().includes(q) ||
+    (x.deviceId||"").toLowerCase().includes(q) ||
+    (x.note||"").toLowerCase().includes(q) ||
+    (x.key||"").toLowerCase().includes(q)
+  ) : list;
+
+  const box = document.getElementById("listContainer");
+  if (!filtered.length) {
+    box.innerHTML = '<div style="color:var(--muted);font-size:13px;text-align:center;padding:18px 0;">Noch keine Einträge gefunden.</div>';
+    return;
+  }
+  box.innerHTML = filtered.map(item => `
+    <div class="entry">
+      <div class="entry-top">
+        <div>
+          <div class="entry-name">${escapeHtml(item.customer)}</div>
+          <div class="entry-meta">ID: <span class="mono">${escapeHtml(item.deviceId)}</span> • ${escapeHtml(item.date)} ${item.note ? "• " + escapeHtml(item.note) : ""}</div>
+        </div>
+        <span class="badge">Vergeben</span>
+      </div>
+      <div class="entry-key mono">${escapeHtml(item.key)}</div>
+      <div class="entry-actions">
+        <button class="btn btn-dark btn-sm" onclick="copyText('${item.key}', 'Lizenzschlüssel kopiert!')">Key kopieren</button>
+        <button class="btn btn-dark btn-sm" onclick="copyText('${escapeAttr(item.deviceId)}', 'Geräte-ID kopiert!')">ID kopieren</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteEntry('${item.id}')">Löschen</button>
+      </div>
+    </div>
+  `).join("");
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function escapeAttr(s) { return String(s).replace(/'/g, "\\'"); }
+
+function exportBackup() {
+  const data = JSON.stringify(loadEntries(), null, 2);
+  const blob = new Blob([data], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "OneSampler_Kunden_Backup_" + new Date().toISOString().slice(0, 10) + ".json";
+  a.click();
+  showToast("Backup heruntergeladen");
+}
+function importBackup(ev) {
+  const file = ev.target.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const parsed = JSON.parse(r.result);
+      if (!Array.isArray(parsed)) throw new Error("Ungültiges Format");
+      const cur = loadEntries();
+      const map = new Map(cur.map(x => [x.key, x]));
+      for (const item of parsed) if (item && item.key) map.set(item.key, item);
+      saveEntries(Array.from(map.values()));
+      renderList();
+      showToast("Backup erfolgreich importiert!");
+    } catch (e) { alert("Import fehlgeschlagen: " + e.message); }
+  };
+  r.readAsText(file);
+  ev.target.value = "";
+}
+</script>
+</body>
+</html>
